@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Tip Calculator & Bill Splitter</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+  <div class="container">
+
+    <!-- LEFT -->
+    <div class="left-section">
+      <div>
+        <h1>Tip Calculator</h1>
+      </div>
+
+      <!-- BILL -->
+      <div class="field-group">
+        <label for="bill">Bill Amount (Rs)</label>
+        <input type="number" id="bill" placeholder="Enter bill amount">
+        <div class="error" id="billError"></div>
+      </div>
+
+      <!-- TIP -->
+      <div class="field-group">
+        <label>Select Tip %</label>
+
+        <div class="tip-buttons">
+          <button class="tip-btn" data-tip="10">10%</button>
+          <button class="tip-btn" data-tip="15">15%</button>
+          <button class="tip-btn" data-tip="20">20%</button>
+        </div>
+
+        <input type="number" id="customTip" placeholder="Custom tip %">
+        <div class="error" id="tipError"></div>
+      </div>
+
+      <!-- PEOPLE -->
+      <div class="field-group">
+        <label for="people">Number of People</label>
+        <input type="number" id="people" placeholder="Enter number of people">
+        <div class="error" id="peopleError"></div>
+      </div>
+
+      <!-- RESET -->
+      <button class="reset-btn" id="resetBtn">
+        Reset Calculator
+      </button>
+    </div>
+
+    <!-- RIGHT -->
+    <div class="right-section">
+      <div class="results">
+
+        <div class="result-item">
+          <div>
+            <h2>Total Tip</h2>
+          </div>
+          <div class="result-value" id="tipAmount">
+            Rs 0.00
+          </div>
+        </div>
+
+        <div class="result-item">
+          <div>
+            <h2>Grand Total</h2>
+          </div>
+          <div class="result-value" id="grandTotal">
+            Rs 0.00
+          </div>
+        </div>
+
+        <div class="result-item">
+          <div>
+            <h2>Per Person</h2>
+          </div>
+          <div class="result-value" id="perPerson">
+            Rs 0.00
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    const billInput = document.getElementById("bill");
+    const customTipInput = document.getElementById("customTip");
+    const peopleInput = document.getElementById("people");
+
+    const tipButtons = document.querySelectorAll(".tip-btn");
+
+    const tipAmountDisplay = document.getElementById("tipAmount");
+    const grandTotalDisplay = document.getElementById("grandTotal");
+    const perPersonDisplay = document.getElementById("perPerson");
+
+    const billError = document.getElementById("billError");
+    const tipError = document.getElementById("tipError");
+    const peopleError = document.getElementById("peopleError");
+
+    const resetBtn = document.getElementById("resetBtn");
+
+    let selectedTip = 0;
+
+    // -------------------------
+    // VALIDATION FUNCTIONS
+    // -------------------------
+
+    function validateBill(value) {
+      if (value === "") {
+        billError.textContent = "Bill amount is required.";
+        return false;
+      }
+
+      if (isNaN(value) || Number(value) <= 0) {
+        billError.textContent = "Bill must be greater than 0.";
+        return false;
+      }
+
+      if (Number(value) > 1000000000) {
+        billError.textContent = "Bill amount is too large.";
+        return false;
+      }
+
+      billError.textContent = "";
+      return true;
+    }
+
+    function validateTip(value) {
+      if (value < 0) {
+        tipError.textContent = "Tip cannot be negative.";
+        return false;
+      }
+
+      if (value > 100) {
+        tipError.textContent = "Tip cannot exceed 100%.";
+        return false;
+      }
+
+      tipError.textContent = "";
+      return true;
+    }
+
+    function validatePeople(value) {
+      if (value === "") {
+        peopleError.textContent = "Number of people is required.";
+        return false;
+      }
+
+      if (!Number.isInteger(Number(value)) || Number(value) < 1) {
+        peopleError.textContent =
+          "People count must be an integer ≥ 1.";
+        return false;
+      }
+
+      if (Number(value) > 1000000) {
+        peopleError.textContent = "Number too large.";
+        return false;
+      }
+
+      peopleError.textContent = "";
+      return true;
+    }
+
+    // -------------------------
+    // CALCULATE
+    // -------------------------
+
+    function calculate() {
+
+      const bill = billInput.value.trim();
+      const people = peopleInput.value.trim();
+
+      let tipPercent =
+        customTipInput.value.trim() !== ""
+          ? Number(customTipInput.value)
+          : selectedTip;
+
+      const isBillValid = validateBill(bill);
+      const isTipValid = validateTip(tipPercent);
+      const isPeopleValid = validatePeople(people);
+
+      if (!isBillValid || !isTipValid || !isPeopleValid) {
+        tipAmountDisplay.textContent = "Rs 0.00";
+        grandTotalDisplay.textContent = "Rs 0.00";
+        perPersonDisplay.textContent = "Rs 0.00";
+        return;
+      }
+
+      const billAmount = Number(bill);
+
+      const tipAmount = (billAmount * tipPercent) / 100;
+      const grandTotal = billAmount + tipAmount;
+
+      // ROUNDING POLICY:
+      // Round to nearest 2 decimal places
+      const perPerson = grandTotal / Number(people);
+
+      tipAmountDisplay.textContent =
+        `Rs ${tipAmount.toFixed(2)}`;
+
+      grandTotalDisplay.textContent =
+        `Rs ${grandTotal.toFixed(2)}`;
+
+      perPersonDisplay.textContent =
+        `Rs ${perPerson.toFixed(2)}`;
+    }
+
+    // -------------------------
+    // TIP BUTTONS
+    // -------------------------
+
+    tipButtons.forEach(button => {
+
+      button.addEventListener("click", () => {
+
+        tipButtons.forEach(btn =>
+          btn.classList.remove("active")
+        );
+
+        button.classList.add("active");
+
+        selectedTip = Number(button.dataset.tip);
+
+        customTipInput.value = "";
+
+        calculate();
+      });
+
+    });
+
+    // -------------------------
+    // CUSTOM TIP
+    // -------------------------
+
+    customTipInput.addEventListener("input", () => {
+
+      tipButtons.forEach(btn =>
+        btn.classList.remove("active")
+      );
+
+      selectedTip = 0;
+
+      calculate();
+    });
+
+    // -------------------------
+    // LIVE INPUT EVENTS
+    // -------------------------
+
+    billInput.addEventListener("input", calculate);
+    peopleInput.addEventListener("input", calculate);
+
+    // -------------------------
+    // RESET
+    // -------------------------
+
+    resetBtn.addEventListener("click", () => {
+
+      billInput.value = "";
+      customTipInput.value = "";
+      peopleInput.value = "";
+
+      selectedTip = 0;
+
+      tipButtons.forEach(btn =>
+        btn.classList.remove("active")
+      );
+
+      billError.textContent = "";
+      tipError.textContent = "";
+      peopleError.textContent = "";
+
+      tipAmountDisplay.textContent = "Rs 0.00";
+      grandTotalDisplay.textContent = "Rs 0.00";
+      perPersonDisplay.textContent = "Rs 0.00";
+    });
+
+  </script>
+
+</body>
+</html>
